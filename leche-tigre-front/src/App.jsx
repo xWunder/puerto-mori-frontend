@@ -227,7 +227,13 @@ function App() {
 
   const handleRegistrarVenta = async () => {
     if(carrito.length === 0) return;
-    const detallesVenta = carrito.map(item => ({ productoId: item.productoId, cantidad: item.cantidad, precioUnitario: item.precioUnitario }));
+    
+    const detallesVenta = carrito.map(item => ({ 
+      productoId: item.productoId, 
+      cantidad: item.cantidad, 
+      precioUnitario: item.precioUnitario 
+    }));
+    
     try {
       const res = await fetch('https://puerto-mori-backend-lechedetigre-production.up.railway.app/api/ventas/registrar', { 
         method: 'POST',
@@ -238,15 +244,24 @@ function App() {
           detalles: detallesVenta
         })
       });
+      
       if (res.ok) {
+        // 1. Limpiamos la memoria local a la fuerza
+        localStorage.removeItem('carrito');
+        // 2. Vaciamos el carrito en la pantalla
         setCarrito([]);
+        // 3. Reiniciamos los demás valores
         setMetodoPago('EFECTIVO');
         setReferenciaYape('');
         setDrawerTicketAbierto(false);
         cargarVentasTurno();
         mostrarAvisoCorto('Venta registrada con éxito');
-      } else { mostrarAvisoCorto('No se pudo registrar la venta. Intenta nuevamente.'); }
-    } catch (err) { mostrarAvisoCorto('No hay conexión con el servidor.'); }
+      } else { 
+        mostrarAvisoCorto('No se pudo registrar la venta. Intenta nuevamente.'); 
+      }
+    } catch (err) { 
+      mostrarAvisoCorto('No hay conexión con el servidor.'); 
+    }
   };
 
   const eliminarVentaDelTurno = async (id) => {
@@ -277,12 +292,24 @@ function App() {
 
   // --- FUNCIONES CARRITO ---
   const agregarAlCarrito = (prod) => {
-    const existe = carrito.find(item => item.productoId === prod.id);
-    if (existe) {
-      setCarrito(carrito.map(item => item.productoId === prod.id ? { ...item, cantidad: item.cantidad + 1 } : item));
-    } else {
-      setCarrito([...carrito, { productoId: prod.id, nombre: prod.nombre, cantidad: 1, precioUnitario: prod.precio }]);
-    }
+    setCarrito((prevCarrito) => {
+      const existe = prevCarrito.find(item => item.productoId === prod.id);
+      
+      if (existe) {
+        // Si existe, le sumamos 1 a la cantidad del carrito más reciente
+        return prevCarrito.map(item => 
+          item.productoId === prod.id ? { ...item, cantidad: item.cantidad + 1 } : item
+        );
+      } else {
+        // Si no existe, lo agregamos al final del carrito más reciente
+        return [...prevCarrito, { 
+          productoId: prod.id, 
+          nombre: prod.nombre, 
+          cantidad: 1, 
+          precioUnitario: prod.precio 
+        }];
+      }
+    });
   };
   const cambiarCantidad = (id, delta) => setCarrito(carrito.map(item => item.productoId === id ? { ...item, cantidad: item.cantidad + delta } : item).filter(i => i.cantidad > 0));
   const eliminarDelCarrito = (id) => setCarrito(carrito.filter(item => item.productoId !== id));
