@@ -205,8 +205,11 @@ function App() {
       });
       if (res.ok) {
         const data = await res.json();
+        // ORDEN CRÍTICO de limpieza (evita race conditions)
         setTurnoAbierto(false);
         localStorage.removeItem('turnoAbierto');
+        localStorage.removeItem('carrito');
+        setCarrito([]);
         setModalCierreAbierto(false);
         setVentasTurno([]);
         setVistaActual('HISTORIAL');
@@ -311,8 +314,8 @@ function App() {
       }
     });
   };
-  const cambiarCantidad = (id, delta) => setCarrito(carrito.map(item => item.productoId === id ? { ...item, cantidad: item.cantidad + delta } : item).filter(i => i.cantidad > 0));
-  const eliminarDelCarrito = (id) => setCarrito(carrito.filter(item => item.productoId !== id));
+  const cambiarCantidad = (id, delta) => setCarrito(prevCarrito => prevCarrito.map(item => item.productoId === id ? { ...item, cantidad: item.cantidad + delta } : item).filter(i => i.cantidad > 0));
+  const eliminarDelCarrito = (id) => setCarrito(prevCarrito => prevCarrito.filter(item => item.productoId !== id));
   const calcularTotalCarrito = () => carrito.reduce((acc, item) => acc + (item.precioUnitario * item.cantidad), 0).toFixed(2);
   const cantidadItemsCarrito = () => carrito.reduce((acc, item) => acc + item.cantidad, 0);
   // El backend de pruebas exige cuatro dígitos para Yape; la entrada sigue siendo libre.
