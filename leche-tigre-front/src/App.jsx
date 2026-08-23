@@ -45,13 +45,26 @@ const GripIcon = () => <svg className="ui-icon grip-icon" viewBox="0 0 24 24" ar
 function App() {
   const [cajero, setCajero] = useState('');
   const [fondoInicial, setFondoInicial] = useState('');
-  const [turnoAbierto, setTurnoAbierto] = useState(false);
-  const [metodoPago, setMetodoPago] = useState('EFECTIVO');
+  const [turnoAbierto, setTurnoAbierto] = useState(localStorage.getItem('turnoAbierto') === 'true');  const [metodoPago, setMetodoPago] = useState('EFECTIVO');
   const [referenciaYape, setReferenciaYape] = useState('');
   const [historial, setHistorial] = useState([]);
   const [productos, setProductos] = useState([]);
   const [ventasTurno, setVentasTurno] = useState([]);
-  const [carrito, setCarrito] = useState([]);
+  const [carrito, setCarrito] = useState(() => {
+  const carritoGuardado = localStorage.getItem('carrito');
+  return carritoGuardado ? JSON.parse(carritoGuardado) : [];
+});
+// Guardar el carrito en la memoria local cada vez que cambie
+  useEffect(() => {
+    localStorage.setItem('carrito', JSON.stringify(carrito));
+  }, [carrito]);
+
+  // Recuperar las ventas del turno desde la nube si hay un turno abierto
+  useEffect(() => {
+    if (turnoAbierto) {
+      cargarVentasTurno();
+    }
+  }, [turnoAbierto]);
   const [mensaje, setMensaje] = useState('');
   const [confirmacion, setConfirmacion] = useState(null);
   
@@ -173,6 +186,7 @@ function App() {
       });
       if (res.ok) {
         setTurnoAbierto(true);
+        localStorage.setItem('turnoAbierto', 'true');
         cargarVentasTurno();
         mostrarAvisoCorto('Turno abierto correctamente');
       } else {
@@ -192,6 +206,7 @@ function App() {
       if (res.ok) {
         const data = await res.json();
         setTurnoAbierto(false);
+        localStorage.removeItem('turnoAbierto');
         setModalCierreAbierto(false);
         setVentasTurno([]);
         setVistaActual('HISTORIAL');
